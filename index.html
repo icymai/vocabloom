@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F7FB">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vocabloom">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234B2FA3'/%3E%3Cpath d='M18 18h28v28H18z' fill='%23fff'/%3E%3Cpath d='M18 27h28M18 36h28M27 18v28' stroke='%23C9C3EE' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Vocabloom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Lora:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <section id="tab-add" class="panel" aria-labelledby="add-title">
+      <h1 id="add-title" class="title">Add a word</h1>
+
+      <form id="add-form" class="sheet" novalidate>
+        <label class="field">
+          <span class="label">Word</span>
+          <input id="f-word" class="input input-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="resilient">
+        </label>
+
+        <label class="field">
+          <span class="label">Meaning in Vietnamese</span>
+          <input id="f-meaning" class="input" type="text" lang="vi" autocomplete="off" enterkeyhint="next" placeholder="kiên cường, mau phục hồi">
+        </label>
+
+        <label class="field">
+          <span class="label">Example sentence <span class="optional">(optional)</span></span>
+          <textarea id="f-example" class="input" rows="3" placeholder="She stayed resilient after losing her job."></textarea>
+        </label>
+
+        <p id="form-message" class="message" role="status" aria-live="polite"></p>
+
+        <button type="submit" class="btn btn-primary">Save word</button>
+      </form>
+
+      <p id="word-count" class="count"></p>
+    </section>
+
+    <section id="tab-words" class="panel" aria-labelledby="words-title" hidden>
+      <h1 id="words-title" class="title">Your words</h1>
+
+      <div id="search-wrap" class="search-wrap" hidden>
+        <label class="sr-only" for="search">Search your words</label>
+        <input id="search" class="input" type="search" autocomplete="off" placeholder="Search words or meanings">
+      </div>
+
+      <div id="empty-words" class="sheet empty" hidden>
+        <p class="empty-head">Start your word list</p>
+        <p class="empty-body">Words you save will show up here.</p>
+        <button type="button" id="empty-add" class="btn btn-primary btn-inline">Add your first word</button>
+      </div>
+
+      <p id="no-match" class="no-match" hidden></p>
+
+      <ul id="word-list" class="word-list"></ul>
+
+      <section class="backup" aria-labelledby="backup-title">
+        <h2 id="backup-title" class="backup-title">Back up your words</h2>
+        <p class="backup-text">Your words are saved in this browser only. Save a copy as a file, so you can get them back if your browser data is cleared, or move them to another device.</p>
+        <p id="backup-last" class="backup-last"></p>
+        <div class="actions">
+          <button type="button" id="btn-backup" class="btn btn-secondary">Back up words</button>
+          <button type="button" id="btn-restore" class="btn btn-secondary">Restore from file</button>
+        </div>
+        <input id="restore-file" type="file" accept=".json,application/json" hidden>
+        <p id="backup-message" class="message backup-message" role="status" aria-live="polite"></p>
+        <div id="restore-choice" class="confirm restore-choice" hidden></div>
+      </section>
+    </section>
+
+    <section id="tab-review" class="panel" aria-labelledby="review-title" hidden>
+      <h1 id="review-title" class="title">Review</h1>
+
+      <div id="review-empty" class="sheet empty" hidden>
+        <p class="empty-head">Add words to start reviewing</p>
+        <p class="empty-body">Your flashcards will appear here once you've saved a word.</p>
+        <button type="button" id="review-empty-add" class="btn btn-primary btn-inline">Add a word</button>
+      </div>
+
+      <div id="review-session" hidden>
+        <p id="review-count" class="review-count"></p>
+
+        <button type="button" id="flip-card" class="flip-card" aria-label="Show the meaning">
+          <span id="flip-inner" class="flip-inner">
+            <span class="face face-front">
+              <span id="front-word" class="front-word"></span>
+              <span id="front-example" class="front-example"></span>
+              <span class="front-hint">Tap the card to see the meaning</span>
+            </span>
+            <span class="face face-back" aria-hidden="true">
+              <span id="back-word" class="back-word"></span>
+              <span class="back-rule"></span>
+              <span id="back-meaning" class="back-meaning"></span>
+            </span>
+          </span>
+        </button>
+
+        <div id="review-actions" class="actions review-actions is-waiting">
+          <button type="button" id="btn-unknown" class="btn btn-no">Don't know</button>
+          <button type="button" id="btn-known" class="btn btn-primary">I know it</button>
+        </div>
+      </div>
+
+      <div id="review-done" class="sheet empty" hidden>
+        <p id="done-head" class="empty-head"></p>
+        <p id="done-summary" class="empty-body"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab is-active" data-tab="add" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Add</span>
+    </button>
+    <button class="tab" data-tab="words">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <span>Words</span>
+    </button>
+    <button class="tab" data-tab="review">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+      <span id="review-tab-label">Review</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
