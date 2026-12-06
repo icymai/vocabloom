@@ -1,12 +1,12 @@
 {
   "name": "Vocabloom",
   "short_name": "Vocabloom",
-  "description": "Your personal vocabulary flashcards, on notebook paper",
+  "description": "Your personal vocabulary flashcards",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F6F7FB",
-  "theme_color": "#F6F7FB",
+  "background_color": "#EAF1F4",
+  "theme_color": "#EAF1F4",
   "lang": "en",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

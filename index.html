@@ -3,40 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F7FB">
+  <meta name="theme-color" content="#EAF1F4">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Vocabloom">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234B2FA3'/%3E%3Cpath d='M18 18h28v28H18z' fill='%23fff'/%3E%3Cpath d='M18 27h28M18 36h28M27 18v28' stroke='%23C9C3EE' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232C6B76'/%3E%3Cpath d='M18 18h28v28H18z' fill='%23fff'/%3E%3Cpath d='M18 27h28M18 36h28M27 18v28' stroke='%23BFE0E2' stroke-width='2'/%3E%3C/svg%3E">
   <title>Vocabloom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Lora:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <main class="app">
 
-    <section id="tab-add" class="panel" aria-labelledby="add-title">
+    <section id="tab-home" class="panel" aria-labelledby="home-title">
+      <p id="home-date" class="home-date"></p>
+      <h1 id="home-title" class="title title-big"></h1>
+
+      <div class="hero">
+        <div class="hero-copy">
+          <h2 id="hero-head" class="hero-head"></h2>
+          <p id="hero-text" class="hero-text"></p>
+          <div class="hero-actions">
+            <button type="button" id="home-primary" class="btn btn-primary btn-inline"></button>
+            <button type="button" id="home-secondary" class="btn btn-light btn-inline" hidden></button>
+          </div>
+        </div>
+        <svg class="hero-art" viewBox="0 30 280 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+          <path class="art-wave-back" d="M0 92 C30 78 62 106 104 92 S178 76 218 94 S262 100 280 90 V150 H0Z"/>
+          <path class="art-wave-front" d="M0 112 C42 96 72 126 118 112 S192 96 234 114 S266 120 280 112 V150 H0Z"/>
+          <path class="art-sand" d="M0 136 C52 126 124 142 184 132 S248 128 280 134 V150 H0Z"/>
+          <g class="art-coral" fill="none" stroke-width="5" stroke-linecap="round">
+            <path d="M226 138 V104 M226 120 L214 108 M226 112 L238 98 M226 128 L216 122"/>
+          </g>
+          <g class="art-weed" fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M150 138 C144 124 156 116 150 102 M162 138 C168 126 158 120 164 108"/>
+          </g>
+          <g class="art-fish art-fish-a" transform="translate(64 62)">
+            <ellipse cx="0" cy="0" rx="18" ry="10.5"/><path d="M15 0 L31 -11 V11Z"/><circle class="art-eye" cx="-8" cy="-2.5" r="2.2"/>
+          </g>
+          <g class="art-fish art-fish-b" transform="translate(132 44) scale(-0.72 0.72)">
+            <ellipse cx="0" cy="0" rx="18" ry="10.5"/><path d="M15 0 L31 -11 V11Z"/><circle class="art-eye" cx="-8" cy="-2.5" r="2.2"/>
+          </g>
+          <circle class="art-bubble" cx="96" cy="48" r="3"/><circle class="art-bubble" cx="104" cy="38" r="2"/><circle class="art-bubble" cx="188" cy="56" r="2.5"/>
+        </svg>
+      </div>
+
+      <div class="home-stats">
+        <div class="home-stat"><span id="home-saved" class="home-stat-number"></span><span class="home-stat-label">words saved</span></div>
+        <div class="home-stat"><span id="home-today" class="home-stat-number"></span><span class="home-stat-label">reviewed today</span></div>
+        <div class="home-stat"><span id="home-streak" class="home-stat-number"></span><span class="home-stat-label">day streak</span></div>
+      </div>
+
+      <div id="home-recent-wrap" hidden>
+        <div class="home-head">
+          <h2 class="home-h2">Recent words</h2>
+          <button type="button" id="home-all" class="btn-text">See all words</button>
+        </div>
+        <ul id="home-recent" class="recent-list"></ul>
+      </div>
+    </section>
+
+    <section id="tab-add" class="panel" aria-labelledby="add-title" hidden>
       <h1 id="add-title" class="title">Add a word</h1>
 
       <form id="add-form" class="sheet" novalidate>
-        <label class="field">
-          <span class="label">Word</span>
-          <input id="f-word" class="input input-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="resilient">
-        </label>
+        <div class="field">
+          <label for="f-word" class="label">Word</label>
+          <div class="word-box">
+            <input id="f-word" class="input input-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="resilient">
+            <button type="button" id="add-speaker" class="speaker-btn" aria-label="Hear the word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+          </div>
+        </div>
 
-        <label class="field">
-          <span class="label">Meaning in Vietnamese</span>
+        <div class="field">
+          <label for="f-meaning" class="label">Meaning in Vietnamese</label>
           <input id="f-meaning" class="input" type="text" lang="vi" autocomplete="off" enterkeyhint="next" placeholder="kiên cường, mau phục hồi">
-        </label>
+          <div id="suggest-area" class="suggest-area">
+          <p id="suggest-message" class="suggest-message" hidden role="status" aria-live="polite"></p>
+          <div id="suggest-box" class="chips" hidden></div>
+          <div id="suggest-actions" class="suggest-actions" hidden>
+            <button type="button" id="suggest-meaning" class="btn btn-secondary suggest-btn" hidden>Try again</button>
+            <button type="button" id="ask-ai" class="btn btn-secondary suggest-btn" hidden>Ask AI</button>
+            <button type="button" id="use-example" class="btn btn-secondary suggest-btn use-example" hidden></button>
+          </div>
+          </div>
+        </div>
 
         <label class="field">
           <span class="label">Example sentence <span class="optional">(optional)</span></span>
           <textarea id="f-example" class="input" rows="3" placeholder="She stayed resilient after losing her job."></textarea>
         </label>
+        <p id="example-note" class="example-note" role="status" aria-live="polite"></p>
+
+        <div class="field" role="group" aria-labelledby="add-cat-label">
+          <span id="add-cat-label" class="label">Category <span class="optional">(optional)</span></span>
+          <div id="add-categories" class="cat-chips"></div>
+        </div>
 
         <p id="form-message" class="message" role="status" aria-live="polite"></p>
 
@@ -60,9 +126,36 @@
         <button type="button" id="empty-add" class="btn btn-primary btn-inline">Add your first word</button>
       </div>
 
+      <div id="list-filter" class="cat-chips cat-filter" role="group" aria-label="Show category" hidden></div>
+
       <p id="no-match" class="no-match" hidden></p>
 
       <ul id="word-list" class="word-list"></ul>
+
+      <section class="backup" aria-labelledby="cat-title">
+        <h2 id="cat-title" class="backup-title">Categories</h2>
+        <p class="backup-text">Group your words by topic. Pick a category when you add a word, and filter the list or a review round by it.</p>
+        <div id="cat-manage"></div>
+      </section>
+    </section>
+
+    <section id="tab-settings" class="panel" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title" class="title">Settings</h1>
+      <section class="backup" aria-labelledby="sync-title">
+        <h2 id="sync-title" class="backup-title">Sync with Google Drive</h2>
+        <p class="backup-text">Keep your words in your own Google Drive, so the same words show up on your phone and in every browser. Vocabloom makes one small hidden file there, and only Vocabloom can open it.</p>
+        <p id="sync-unavailable" class="backup-text" hidden>Sync works when the app is opened from its web address. It does not work when you open the file by double-clicking it.</p>
+        <label id="sync-client-wrap" class="field" hidden>
+          <span class="label">Google sign-in ID</span>
+          <input id="sync-client" class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="123456-abc.apps.googleusercontent.com">
+        </label>
+        <p id="sync-status" class="message sync-status" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" id="sync-connect" class="btn btn-primary">Connect Google Drive</button>
+          <button type="button" id="sync-now" class="btn btn-primary" hidden>Sync now</button>
+          <button type="button" id="sync-off" class="btn btn-secondary" hidden>Disconnect</button>
+        </div>
+      </section>
 
       <section class="backup" aria-labelledby="backup-title">
         <h2 id="backup-title" class="backup-title">Back up your words</h2>
@@ -76,6 +169,44 @@
         <p id="backup-message" class="message backup-message" role="status" aria-live="polite"></p>
         <div id="restore-choice" class="confirm restore-choice" hidden></div>
       </section>
+
+      <section class="backup voice-section" aria-labelledby="voice-title">
+        <h2 id="voice-title" class="backup-title">Voice</h2>
+        <p class="backup-text">Where the sound comes from. Try the options and keep the one you like best.</p>
+        <label class="field">
+          <span class="label">Sound</span>
+          <select id="sound-source" class="input">
+            <option value="recording">Recording first, else device voice</option>
+            <option value="device">Device voice only</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="label">Device voice</span>
+          <select id="voice-select" class="input"></select>
+        </label>
+        <p id="voice-hint" class="backup-text" hidden>This browser shows no English voices.</p>
+        <button type="button" id="btn-voice-test" class="btn btn-secondary">Hear an example</button>
+        <p class="backup-last voice-tip">Want better voices? Mac: System Settings, Accessibility, Spoken Content, System Voice, Manage Voices, then download a Premium or Enhanced one. iPhone: Settings, Accessibility, Spoken Content, Voices.</p>
+      </section>
+
+      <section class="backup ai-section" aria-labelledby="ai-title">
+        <h2 id="ai-title" class="backup-title">AI helper (optional)</h2>
+        <p class="backup-text">Adds an "Ask AI" button on the Add screen for meanings and an example sentence, using your own free Google (Gemini) key. The key stays in this browser only: it is not saved in backups and is not part of the published app. Only the word is sent to Google.</p>
+        <label class="field">
+          <span class="label">Google key</span>
+          <input id="ai-key" class="input" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your Google key here">
+        </label>
+        <label class="field">
+          <span class="label">Model name</span>
+          <input id="ai-model" class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </label>
+        <div class="actions">
+          <button type="button" id="ai-save" class="btn btn-secondary">Save</button>
+          <button type="button" id="ai-test" class="btn btn-secondary" hidden>Test</button>
+          <button type="button" id="ai-remove" class="btn btn-secondary" hidden>Remove key</button>
+        </div>
+        <p id="ai-status" class="message ai-status" role="status" aria-live="polite"></p>
+      </section>
     </section>
 
     <section id="tab-review" class="panel" aria-labelledby="review-title" hidden>
@@ -87,23 +218,30 @@
         <button type="button" id="review-empty-add" class="btn btn-primary btn-inline">Add a word</button>
       </div>
 
+      <div id="review-filter" class="cat-chips cat-filter" role="group" aria-label="Review a category" hidden></div>
+
       <div id="review-session" hidden>
         <p id="review-count" class="review-count"></p>
 
-        <button type="button" id="flip-card" class="flip-card" aria-label="Show the meaning">
-          <span id="flip-inner" class="flip-inner">
-            <span class="face face-front">
-              <span id="front-word" class="front-word"></span>
-              <span id="front-example" class="front-example"></span>
-              <span class="front-hint">Tap the card to see the meaning</span>
+        <div id="card-wrap" class="card-wrap">
+          <button type="button" id="flip-card" class="flip-card" aria-label="Show the meaning">
+            <span id="flip-inner" class="flip-inner">
+              <span class="face face-front">
+                <span id="front-word" class="front-word"></span>
+                <span id="front-phonetic" class="sound-line"></span>
+              </span>
+              <span class="face face-back" aria-hidden="true">
+                <span id="back-word" class="back-word"></span>
+                <span id="back-phonetic" class="sound-line"></span>
+                <span class="back-rule"></span>
+                <span id="back-meaning" class="back-meaning"></span>
+              </span>
             </span>
-            <span class="face face-back" aria-hidden="true">
-              <span id="back-word" class="back-word"></span>
-              <span class="back-rule"></span>
-              <span id="back-meaning" class="back-meaning"></span>
-            </span>
-          </span>
-        </button>
+          </button>
+          <button type="button" id="card-speaker" class="speaker-btn card-tool card-speaker" aria-label="Hear the word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+          <span id="stamp-known" class="stamp stamp-known" aria-hidden="true">I know it</span>
+          <span id="stamp-unknown" class="stamp stamp-unknown" aria-hidden="true">Don't know</span>
+        </div>
 
         <div id="review-actions" class="actions review-actions is-waiting">
           <button type="button" id="btn-unknown" class="btn btn-no">Don't know</button>
@@ -114,13 +252,31 @@
       <div id="review-done" class="sheet empty" hidden>
         <p id="done-head" class="empty-head"></p>
         <p id="done-summary" class="empty-body"></p>
+        <button type="button" id="btn-practice" class="btn btn-primary btn-inline">Practice again</button>
       </div>
+    </section>
+
+    <section id="tab-stats" class="panel" aria-labelledby="stats-title" hidden>
+      <h1 id="stats-title" class="title">Stats</h1>
+      <div id="stats-body"></div>
     </section>
 
   </main>
 
+  <div id="notes-overlay" class="overlay" hidden>
+    <div id="notes-sheet" class="pop" role="dialog" aria-modal="true" aria-labelledby="notes-word">
+      <div id="notes-body"></div>
+    </div>
+  </div>
+
+
   <nav class="tabbar" aria-label="Main">
-    <button class="tab is-active" data-tab="add" aria-current="page">
+    <span class="brand" aria-hidden="true">Vocabloom</span>
+    <button class="tab is-active" data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="tab" data-tab="add">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span>Add</span>
     </button>
@@ -132,8 +288,16 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
       <span id="review-tab-label">Review</span>
     </button>
+    <button class="tab" data-tab="stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>
+      <span>Stats</span>
+    </button>
+    <button class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>
+      <span>Settings</span>
+    </button>
   </nav>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
