@@ -610,6 +610,8 @@ body.modal-open { overflow: hidden; }
 .pop-status.is-error { color: var(--error); }
 
 .pop-section { margin: 18px 0 0; }
+.pop-part + .pop-part { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--line); }
+.pop-part-name { margin: 20px 0 -4px; font-size: 21px; font-weight: 700; color: var(--ink); }
 .pop-h { display: inline; margin: 0; font-size: inherit; font-weight: 700; color: var(--text); }
 .pop-text { font-size: 17px; line-height: 1.65; color: var(--text-soft); overflow-wrap: anywhere; }
 .pop-meaning-text { color: var(--text); }
