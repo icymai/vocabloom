@@ -3005,6 +3005,27 @@ document.getElementById("menu-hide").addEventListener("click", () => { setMenuHi
 document.getElementById("menu-show").addEventListener("click", () => { setMenuHidden(false); document.getElementById("menu-hide").focus(); });
 try { document.body.classList.toggle("menu-hidden", localStorage.getItem(MENU_KEY) === "hidden"); } catch (err) { /* ignore */ }
 
+// ---------- Theme (a picture behind the whole app) ----------
+
+const THEME_KEY = "vocab.theme.v1";   // this device only
+const THEMES = { sea: "#D3E8E8", day: "#6C9FD8", night: "#0A1534" };   // the colour of the browser bar
+
+function applyTheme(name) {
+  const theme = THEMES[name] ? name : "sea";
+  document.documentElement.dataset.theme = theme;
+  document.querySelector("meta[name=theme-color]").content = THEMES[theme];
+  document.querySelectorAll(".theme-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme)));
+}
+
+document.querySelectorAll(".theme-btn").forEach((b) => b.addEventListener("click", () => {
+  try { localStorage.setItem(THEME_KEY, b.dataset.themeChoice); } catch (err) { /* ignore */ }
+  applyTheme(b.dataset.themeChoice);
+}));
+
+let savedTheme = "";
+try { savedTheme = localStorage.getItem(THEME_KEY) || ""; } catch (err) { /* ignore */ }
+applyTheme(savedTheme);
+
 // ---------- Start ----------
 
 // If the old testing tool left "pretend days" switched on, switch it off

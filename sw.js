@@ -3,7 +3,7 @@
 // When there IS internet, it always fetches the newest files first, so updates arrive by themselves.
 // Your words are not stored here: they live in the browser's localStorage.
 
-const CACHE = "vocab-app-v1";
+const CACHE = "vocab-app-v2";
 const SLOW_MS = 4000;
 const APP_FILES = [
   "./",
@@ -11,6 +11,9 @@ const APP_FILES = [
   "./style.css",
   "./app.js",
   "./manifest.webmanifest",
+  "./themes/sea.svg",
+  "./themes/starry-day.svg",
+  "./themes/starry-night.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",

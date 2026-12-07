@@ -742,16 +742,6 @@ body { background: var(--page); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero-actions .btn { display: inline-block; width: auto; padding: 14px 24px; }
 .hero-actions .btn[hidden] { display: none; }
-.hero-art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; }
-.art-wave-back { fill: #A9D2D3; }
-.art-wave-front { fill: #7FB8BB; }
-.art-sand { fill: var(--sand); }
-.art-coral { stroke: var(--coral); }
-.art-weed { stroke: #3F8A86; }
-.art-fish-a { fill: var(--coral); }
-.art-fish-b { fill: #F2B27F; }
-.art-eye { fill: #fff; }
-.art-bubble { fill: rgba(255, 255, 255, 0.7); }
 
 .home-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 26px; }
 .home-stat { display: flex; flex-direction: column; gap: 2px; padding: 16px 14px; background: var(--paper); border: 1px solid var(--line-soft); border-radius: 20px; box-shadow: var(--shadow); }
@@ -801,21 +791,18 @@ body { background: var(--page); }
   .tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; max-width: none; width: 100%; padding: 0 16px; min-height: 50px; font-size: 16px; }
   .hero { min-height: 280px; padding: 34px 34px 0; }
   .hero-copy { max-width: 22em; padding-bottom: 40px; }
-  .hero-art { left: auto; width: 56%; height: 100%; }
   .home-stats { gap: 14px; }
   .recent-list { grid-template-columns: 1fr 1fr; }
   .pop { max-width: 680px; }
 }
 @media (min-width: 700px) and (max-width: 959px) {
   .hero { min-height: 300px; }
-  .hero-art { height: 150px; }
 }
 
 /* Home on phones: the picture sits under the text, in full */
 @media (max-width: 699px) {
   .hero { min-height: 0; }
   .hero-copy { padding-bottom: 22px; }
-  .hero-art { position: relative; display: block; width: calc(100% + 44px); height: auto; aspect-ratio: 280 / 120; margin: 0 -22px; }
 }
 .tab { padding-left: 2px; padding-right: 2px; }
 .tab span { white-space: nowrap; font-size: 12.5px; }
@@ -888,3 +875,44 @@ body { background: var(--page); }
   body.menu-hidden .tabbar { display: none; }
   body.menu-hidden #menu-show { display: grid; }
 }
+
+/* ---------- Themes: a picture behind the whole app, with see-through cards on top ---------- */
+:root { --scene: url("themes/sea.svg"); --glass: rgba(234, 241, 244, 0.78); --bar: rgba(255, 255, 255, 0.94); --on-ink: #fff; }
+:root[data-theme="day"] {
+  --scene: url("themes/starry-day.svg"); --glass: rgba(248, 241, 220, 0.76); --bar: rgba(248, 241, 220, 0.95);
+  --ink: #2D5FB8; --ink-dark: #1E3F80; --text: #18213F; --text-soft: #353F63; --text-faint: #545B7A;
+  --page: #EBDFBC; --line: #D3BF85; --line-soft: #EADDB4; --paper: rgba(253, 249, 235, 0.92); --aqua: #F2E8CB; --aqua-soft: #F7EBC0;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --scene: url("themes/starry-night.svg"); --glass: rgba(12, 23, 51, 0.76); --bar: rgba(12, 23, 51, 0.95); --on-ink: #18213F;
+  --ink: #F2C230; --ink-dark: #FBE48A; --text: #F6EECF; --text-soft: #D8D2B4; --text-faint: #AAB2C8;
+  --page: #0C1733; --line: #44598A; --line-soft: #2B3F69; --paper: rgba(23, 40, 73, 0.94); --aqua: #1A2C4F; --aqua-soft: #22365F;
+  --error: #FF9A90; --ok: #93D6A3; --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+body { background: var(--page); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--scene) center bottom / cover no-repeat; }
+.panel { background: var(--glass); border-radius: 28px; padding: 12px 10px 20px; }
+.app { padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
+.tabbar { background: var(--bar); }
+.hero { min-height: 0; padding-bottom: 24px; }
+.hero-copy { padding-bottom: 0; }
+.btn-primary, .cat-chip.is-on, #cat-manage .cat-btn.btn-primary { color: var(--on-ink); }
+.pop { background-color: var(--page); }
+:root[data-theme="night"] .btn-light { background: transparent; border-color: var(--line); }
+:root[data-theme="night"] .btn-light:hover, :root[data-theme="night"] .btn-no:hover { background: var(--aqua-soft); }
+:root[data-theme="night"] .btn-danger, :root[data-theme="night"] #cat-manage .cat-btn.btn-danger { color: #18213F; }
+@media (min-width: 960px) {
+  .panel { padding: 20px 24px 32px; }
+  #tab-home.panel { padding: 24px 28px 32px; }
+  .panel:not(#tab-home) { max-width: 728px; }
+  .hero { padding-bottom: 34px; }
+}
+.theme-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.theme-btn { display: grid; gap: 6px; padding: 6px; font: inherit; font-size: 14px; color: var(--text); background: var(--paper); border: 2px solid var(--line-soft); border-radius: 14px; cursor: pointer; }
+.theme-btn[aria-pressed="true"] { border-color: var(--ink); }
+.theme-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.theme-pic { display: block; height: 62px; border-radius: 8px; background: center / cover no-repeat; }
+.theme-pic-sea { background-image: url("themes/sea.svg"); }
+.theme-pic-day { background-image: url("themes/starry-day.svg"); }
+.theme-pic-night { background-image: url("themes/starry-night.svg"); }

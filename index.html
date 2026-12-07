@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <main class="app">
@@ -32,24 +32,6 @@
             <button type="button" id="home-secondary" class="btn btn-light btn-inline" hidden></button>
           </div>
         </div>
-        <svg class="hero-art" viewBox="0 30 280 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
-          <path class="art-wave-back" d="M0 92 C30 78 62 106 104 92 S178 76 218 94 S262 100 280 90 V150 H0Z"/>
-          <path class="art-wave-front" d="M0 112 C42 96 72 126 118 112 S192 96 234 114 S266 120 280 112 V150 H0Z"/>
-          <path class="art-sand" d="M0 136 C52 126 124 142 184 132 S248 128 280 134 V150 H0Z"/>
-          <g class="art-coral" fill="none" stroke-width="5" stroke-linecap="round">
-            <path d="M226 138 V104 M226 120 L214 108 M226 112 L238 98 M226 128 L216 122"/>
-          </g>
-          <g class="art-weed" fill="none" stroke-width="4" stroke-linecap="round">
-            <path d="M150 138 C144 124 156 116 150 102 M162 138 C168 126 158 120 164 108"/>
-          </g>
-          <g class="art-fish art-fish-a" transform="translate(64 62)">
-            <ellipse cx="0" cy="0" rx="18" ry="10.5"/><path d="M15 0 L31 -11 V11Z"/><circle class="art-eye" cx="-8" cy="-2.5" r="2.2"/>
-          </g>
-          <g class="art-fish art-fish-b" transform="translate(132 44) scale(-0.72 0.72)">
-            <ellipse cx="0" cy="0" rx="18" ry="10.5"/><path d="M15 0 L31 -11 V11Z"/><circle class="art-eye" cx="-8" cy="-2.5" r="2.2"/>
-          </g>
-          <circle class="art-bubble" cx="96" cy="48" r="3"/><circle class="art-bubble" cx="104" cy="38" r="2"/><circle class="art-bubble" cx="188" cy="56" r="2.5"/>
-        </svg>
       </div>
 
       <div class="home-stats">
@@ -141,6 +123,14 @@
 
     <section id="tab-settings" class="panel" aria-labelledby="settings-title" hidden>
       <h1 id="settings-title" class="title">Settings</h1>
+      <section class="backup" aria-labelledby="theme-title">
+        <h2 id="theme-title" class="backup-title">Theme</h2>
+        <div class="theme-list" role="group" aria-labelledby="theme-title">
+          <button type="button" class="theme-btn" data-theme-choice="sea"><span class="theme-pic theme-pic-sea"></span><span>Sea</span></button>
+          <button type="button" class="theme-btn" data-theme-choice="day"><span class="theme-pic theme-pic-day"></span><span>Starry day</span></button>
+          <button type="button" class="theme-btn" data-theme-choice="night"><span class="theme-pic theme-pic-night"></span><span>Starry night</span></button>
+        </div>
+      </section>
       <section class="backup" aria-labelledby="sync-title">
         <h2 id="sync-title" class="backup-title">Sync with Google Drive</h2>
         <p class="backup-text">Keep your words in your own Google Drive, so the same words show up on your phone and in every browser. Vocabloom makes one small hidden file there, and only Vocabloom can open it.</p>
@@ -304,6 +294,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
