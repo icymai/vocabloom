@@ -873,3 +873,18 @@ body { background: var(--page); }
   font-style: italic;
   font-weight: 400;
 }
+
+/* Show or hide the side menu (wide screens only; phones keep the bar at the bottom) */
+.menu-toggle { display: none; }
+@media (min-width: 960px) {
+  .menu-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink-dark); cursor: pointer; }
+  .menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .menu-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #menu-hide { position: absolute; top: 22px; right: 12px; border-color: transparent; }
+  #menu-hide:hover { background: var(--line-soft); }
+  .tabbar .brand { padding-right: 44px; }
+  #menu-show { position: fixed; top: 20px; left: 20px; z-index: 20; display: none; }
+  body.menu-hidden { padding-left: 0; }
+  body.menu-hidden .tabbar { display: none; }
+  body.menu-hidden #menu-show { display: grid; }
+}

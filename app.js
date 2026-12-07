@@ -219,7 +219,7 @@ const LANGUAGES = {
   // Later: de: { name: "German", voice: "de-DE", dictionary: null }, zh: { ... }
 };
 const AUDIO_CACHE_LIMIT = 1000;
-const AUDIO_VERSION = 3;  // older saved answers (before word types were trimmed to the main ones) are looked up again
+const AUDIO_VERSION = 4;  // older saved answers (before the everyday sound symbols were preferred) are looked up again
 const pendingLookups = {};
 let currentAudio = null;
 
@@ -250,6 +250,17 @@ function shortPos(name) {
   return POS_SHORT[name] || name;
 }
 
+// Writes sound symbols the way learner dictionaries do: /ˈkʌlprɪt/, not the specialists' [ˈkʰʌɫpɹɪt]
+function standardIpa(text) {
+  const inner = String(text || "").trim().replace(/^[\/\[]+|[\/\]]+$/g, "")
+    .replace(/[ʰʷʲˠˤˀⁿˡ˞\u0300-\u036f]/g, "")   // tiny marks for fine detail
+    .replace(/ɫ/g, "l").replace(/[ɹɻ]/g, "r").replace(/[ɾʔ]/g, "t")
+    .replace(/ɝ/g, "ɜr").replace(/ɚ/g, "ər");
+  return inner ? "/" + inner + "/" : "";
+}
+
+function isEverydayIpa(text) { return String(text || "").charAt(0) === "/"; }
+
 // Pick the recording, the symbols for the sound and the word type out of the dictionary's answer
 function parseDictionary(data) {
   const phonetics = [];
@@ -272,10 +283,10 @@ function parseDictionary(data) {
   const withAudio = phonetics.filter((p) => p && typeof p.audio === "string" && p.audio.indexOf("https://") === 0);
   const best = withAudio.find((p) => p.audio.indexOf("-us") !== -1) ||
                withAudio.find((p) => p.audio.indexOf("-uk") !== -1) || withAudio[0];
-  if (!phonetic) {
-    const withText = phonetics.find((p) => p && typeof p.text === "string" && p.text);
-    phonetic = withText ? withText.text : "";
-  }
+  const texts = [phonetic].concat(phonetics.map((p) => (p && typeof p.text === "string" ? p.text : ""))).filter(Boolean);
+  // the symbols that belong to the American recording come first, so they match what you hear
+  const heard = best && best.audio.indexOf("-us") !== -1 && isEverydayIpa(best.text) ? best.text : "";
+  phonetic = heard || texts.find(isEverydayIpa) || texts[0] || "";
   return { url: best ? best.audio : "", phonetic: phonetic.slice(0, 80), pos: main.slice(0, 3).join(", ") };
 }
 
@@ -346,15 +357,15 @@ function buildAudioEntry(key, lang) {
       return parseDictionary(res.data);
     })
     .then((entry) => {
-      if (!entry || entry.phonetic) return entry;
-      // no symbols yet: ask Wiktionary (word by word for a phrase, joined together)
+      if (!entry || isEverydayIpa(entry.phonetic)) return entry;
+      // no everyday symbols yet: ask Wiktionary (word by word for a phrase, joined together)
       const parts = key.split(" ");
       if (parts.length > 4) return entry;
       return Promise.all(parts.map(wiktionaryInfo)).then((infos) => {
         if (infos.every((x) => x.phonetic)) entry.phonetic = infos.map((x) => x.phonetic.replace(/^\/|\/$/g, "")).join(" ").replace(/^/, "/").replace(/$/, "/");
         if (!entry.pos && parts.length === 1) entry.pos = infos[0].pos;
         return entry;
-      });
+      }).catch((err) => { if (entry.phonetic) return entry; throw err; });
     });
 }
 
@@ -491,7 +502,7 @@ function fillSound(box, entry) {
   box.textContent = "";
   if (!entry) return;
   if (entry.pos) box.appendChild(el("span", "sound-pos", entry.pos));
-  if (entry.phonetic) box.appendChild(el("span", "sound-ipa", entry.phonetic));
+  if (entry.phonetic) box.appendChild(el("span", "sound-ipa", standardIpa(entry.phonetic)));
 }
 
 const SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
@@ -1892,7 +1903,7 @@ function renderNotes() {
   titleRow.appendChild(speakerButton("Hear " + w.word, () => speakWord(w.word, w.language), "pop-speaker"));
   notesBody.appendChild(titleRow);
 
-  const meta = ["English–Vietnamese", cached.pos, cached.phonetic, w.category, "Box " + (w.box || 1)].filter(Boolean).join(" · ");
+  const meta = ["English–Vietnamese", cached.pos, standardIpa(cached.phonetic), w.category, "Box " + (w.box || 1)].filter(Boolean).join(" · ");
   notesBody.appendChild(el("p", "pop-meta", meta));
 
   const meaning = el("div", "pop-meaning");
@@ -2980,6 +2991,19 @@ document.addEventListener("visibilitychange", () => {
   if (state.on && (!state.lastSync || Date.now() - new Date(state.lastSync).getTime() > 60000)) runSync(false);
 });
 window.addEventListener("online", () => { if (loadSync().on) runSync(false); });
+
+// ---------- Side menu on wide screens ----------
+
+const MENU_KEY = "vocab.menu.v1";
+
+function setMenuHidden(hidden) {
+  document.body.classList.toggle("menu-hidden", hidden);
+  try { localStorage.setItem(MENU_KEY, hidden ? "hidden" : "shown"); } catch (err) { /* ignore */ }
+}
+
+document.getElementById("menu-hide").addEventListener("click", () => { setMenuHidden(true); document.getElementById("menu-show").focus(); });
+document.getElementById("menu-show").addEventListener("click", () => { setMenuHidden(false); document.getElementById("menu-hide").focus(); });
+try { document.body.classList.toggle("menu-hidden", localStorage.getItem(MENU_KEY) === "hidden"); } catch (err) { /* ignore */ }
 
 // ---------- Start ----------
 
