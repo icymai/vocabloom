@@ -13,8 +13,8 @@
   <title>Vocabloom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <main class="app">
@@ -74,14 +74,14 @@
         <div class="field">
           <label for="f-word" class="label">Word</label>
           <div class="word-box">
-            <input id="f-word" class="input input-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="resilient">
+            <input id="f-word" class="input input-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
             <button type="button" id="add-speaker" class="speaker-btn" aria-label="Hear the word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
           </div>
         </div>
 
         <div class="field">
           <label for="f-meaning" class="label">Meaning in Vietnamese</label>
-          <input id="f-meaning" class="input" type="text" lang="vi" autocomplete="off" enterkeyhint="next" placeholder="kiên cường, mau phục hồi">
+          <input id="f-meaning" class="input" type="text" lang="vi" autocomplete="off" enterkeyhint="next">
           <div id="suggest-area" class="suggest-area">
           <p id="suggest-message" class="suggest-message" hidden role="status" aria-live="polite"></p>
           <div id="suggest-box" class="chips" hidden></div>
@@ -95,7 +95,7 @@
 
         <label class="field">
           <span class="label">Example sentence <span class="optional">(optional)</span></span>
-          <textarea id="f-example" class="input" rows="3" placeholder="She stayed resilient after losing her job."></textarea>
+          <textarea id="f-example" class="input" rows="3"></textarea>
         </label>
         <p id="example-note" class="example-note" role="status" aria-live="polite"></p>
 
@@ -298,6 +298,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

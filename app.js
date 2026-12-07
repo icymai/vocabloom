@@ -582,6 +582,7 @@ function showTab(name) {
     renderVoiceSettings();
     renderAiSettings();
     renderSyncCard();
+    if (syncAvailable()) loadGoogleSignIn().catch(() => {});   // ready before you tap, so the sign-in window isn't blocked
   }
   if (name === "add") updateCount();
   if (name === "review") {
@@ -1589,6 +1590,7 @@ function buildEditor(w) {
   const meaningIn = el("input", "input");
   meaningIn.type = "text";
   meaningIn.value = w.meaning;
+  meaningIn.lang = "vi";
   meaningIn.autocomplete = "off";
 
   const exampleIn = el("textarea", "input");
@@ -2756,8 +2758,22 @@ function syncPayload(m) {
 
 // ----- Google sign-in and the Drive file -----
 
+// Google's pass lasts about an hour. It is kept so that reopening the app inside that hour needs no sign-in.
+const SYNC_TOKEN_KEY = "vocab.token.v1";
 let syncToken = "";
 let syncTokenExpires = 0;
+try {
+  const kept = JSON.parse(localStorage.getItem(SYNC_TOKEN_KEY) || "null");
+  if (kept && typeof kept.token === "string" && kept.expires > Date.now()) { syncToken = kept.token; syncTokenExpires = kept.expires; }
+} catch (err) { /* ignore */ }
+
+function forgetSyncToken() {
+  syncToken = "";
+  syncTokenExpires = 0;
+  try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch (err) { /* ignore */ }
+}
+
+let googleLoading = null;
 let syncBusy = false;
 let syncAgain = false;
 let syncTimer = null;
@@ -2765,7 +2781,8 @@ let syncNote = { text: "", isError: false };   // the latest message for the Syn
 
 function loadGoogleSignIn() {
   if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
-  return new Promise((resolve, reject) => {
+  if (googleLoading) return googleLoading;
+  googleLoading = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     const timer = setTimeout(() => reject(new Error("google-load")), 12000);
     script.src = "https://accounts.google.com/gsi/client";
@@ -2773,16 +2790,13 @@ function loadGoogleSignIn() {
     script.onload = () => { clearTimeout(timer); resolve(); };
     script.onerror = () => { clearTimeout(timer); reject(new Error("google-load")); };
     document.head.appendChild(script);
-  });
+  }).catch((err) => { googleLoading = null; throw err; });
+  return googleLoading;
 }
 
-// interactive = true opens Google's sign-in window (only works from a tap). Otherwise it tries without a window.
-function requestSyncToken(interactive) {
+// Opens Google's sign-in window. Browsers only allow that right after a tap, so nothing calls this by itself.
+function requestSyncToken() {
   return loadGoogleSignIn().then(() => new Promise((resolve, reject) => {
-    let done = false;
-    let timer = null;
-    const finish = (fn, value) => { if (done) return; done = true; clearTimeout(timer); fn(value); };
-    if (!interactive) timer = setTimeout(() => finish(reject, new Error("sign-in")), 8000);
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: syncClientId(),
       scope: SYNC_SCOPE,
@@ -2790,18 +2804,21 @@ function requestSyncToken(interactive) {
         if (r && r.access_token) {
           syncToken = r.access_token;
           syncTokenExpires = Date.now() + Math.max(60, (r.expires_in || 3600) - 120) * 1000;
-          finish(resolve, syncToken);
-        } else finish(reject, new Error("sign-in"));
+          try { localStorage.setItem(SYNC_TOKEN_KEY, JSON.stringify({ token: syncToken, expires: syncTokenExpires })); } catch (err) { /* ignore */ }
+          resolve(syncToken);
+        } else reject(new Error("sign-in"));
       },
-      error_callback: () => finish(reject, new Error("sign-in")),
+      error_callback: () => reject(new Error("sign-in")),
     });
-    client.requestAccessToken({ prompt: interactive ? "" : "none" });
+    client.requestAccessToken({ prompt: "" });
   }));
 }
 
+// interactive = true means you tapped Connect or Sync now. An automatic sync never opens a window.
 function ensureSyncToken(interactive) {
   if (syncToken && Date.now() < syncTokenExpires) return Promise.resolve(syncToken);
-  return requestSyncToken(interactive);
+  if (!interactive) return Promise.reject(new Error("sign-in"));
+  return requestSyncToken();
 }
 
 function driveFetch(url, options) {
@@ -2809,7 +2826,7 @@ function driveFetch(url, options) {
   opts.headers = Object.assign({ Authorization: "Bearer " + syncToken }, opts.headers);
   return fetch(url, opts).then((res) => {
     const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
-    if (res.status === 401) { syncToken = ""; syncTokenExpires = 0; fail("sign-in"); }
+    if (res.status === 401) { forgetSyncToken(); fail("sign-in"); }
     if (res.status === 403) fail("forbidden");
     if (res.status === 429 || res.status >= 500) fail("busy");
     if (!res.ok) fail("http");
@@ -2858,7 +2875,7 @@ function syncErrorText(err, interactive) {
   if (code === "busy") return "Google Drive is busy right now. Try again in a moment.";
   if (code === "bad") return "The synced file in Drive couldn't be read, so nothing was changed. Try Sync now again.";
   if (code === "sign-in" || (err && err.message === "sign-in")) {
-    return interactive ? "Google sign-in was cancelled or blocked. Tap Sync now to try again." : "Tap Sync now to sign in to Google again.";
+    return interactive ? "Google sign-in was cancelled or blocked. Tap Sync now to try again." : "Sync is paused. Tap Sync now to sign in to Google again.";
   }
   return "Couldn't reach Google. Your words are safe here, and they sync when you are back online.";
 }
@@ -2950,8 +2967,7 @@ document.getElementById("sync-now").addEventListener("click", () => runSync(true
 
 document.getElementById("sync-off").addEventListener("click", () => {
   const old = syncToken;
-  syncToken = "";
-  syncTokenExpires = 0;
+  forgetSyncToken();
   clearTimeout(syncTimer);
   saveSync({ clientId: loadSync().clientId, on: false, lastSync: "" });
   try { if (old && window.google && window.google.accounts) window.google.accounts.oauth2.revoke(old, () => {}); } catch (err) { /* ignore */ }
@@ -2976,7 +2992,10 @@ renderVoiceSettings();
 renderAiSettings();
 showTab("home");
 renderSyncCard();
-if (loadSync().on) setTimeout(() => runSync(false), 1200);
+if (loadSync().on) {
+  if (syncAvailable()) loadGoogleSignIn().catch(() => {});
+  setTimeout(() => runSync(false), 1200);
+}
 setTimeout(warmUpAudio, 1500);  // fills in word types and sound symbols for words saved earlier
 
 // ---------- Installable app and offline support ----------

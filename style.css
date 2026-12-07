@@ -866,3 +866,10 @@ body { background: var(--page); }
 #cat-manage .cat-row:nth-child(5n+3) { border-left-color: #C9A45C; }
 #cat-manage .cat-row:nth-child(5n+4) { border-left-color: #5BA4A4; }
 #cat-manage .cat-row:nth-child(5n+5) { border-left-color: #8A9BC9; }
+
+/* Vietnamese meanings: Lora Regular 400 Italic, wherever a meaning is shown or typed */
+.back-meaning, .row-meaning, .recent-meaning, .pop-meaning-text, input[lang="vi"], #suggest-box .chip {
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+}
