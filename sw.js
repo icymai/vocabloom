@@ -4,6 +4,7 @@
 // Your words are not stored here: they live in the browser's localStorage.
 
 const CACHE = "vocab-app-v1";
+const SLOW_MS = 4000;
 const APP_FILES = [
   "./",
   "./index.html",
@@ -34,23 +35,26 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
 
-  // The app's own files: newest from the internet, saved copy when offline
+  // The app's own files: newest from the internet; the saved copy when offline or when the internet stalls
   if (url.origin === self.location.origin) {
+    const savedCopy = () =>
+      caches.match(request)
+        .then((exact) => exact || caches.match(request, { ignoreSearch: true }))
+        .then((saved) => saved || (request.mode === "navigate" ? caches.match("./index.html") : undefined));
+    const fresh = fetch(request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    });
+    const tooSlow = new Promise((resolve) => setTimeout(resolve, SLOW_MS))
+      .then(savedCopy)
+      .then((saved) => saved || fresh);   // nothing saved yet: keep waiting for the internet
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match(request, { ignoreSearch: true }).then((saved) =>
-            saved || (request.mode === "navigate" ? caches.match("./index.html") : Response.error())
-          )
-        )
+      Promise.race([fresh, tooSlow]).catch(() => savedCopy().then((saved) => saved || Response.error()))
     );
+    event.waitUntil(fresh.catch(() => {}));   // a late answer is still saved for next time
     return;
   }
 
