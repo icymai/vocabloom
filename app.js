@@ -1825,6 +1825,8 @@ function closeNotes() {
   notesId = null;
   notesOverlay.hidden = true;
   document.body.classList.remove("modal-open");
+  const w = session && !panels.review.hidden ? currentWord() : null;
+  if (w) showCardExample(w);
   const opener = notesOpener;
   notesOpener = null;
   if (opener && document.body.contains(opener)) opener.focus();
@@ -1860,24 +1862,26 @@ function makeAiNotes(id) {
   });
 }
 
-function notesSection(title, ...children) {
+// A bold label with its text on the same line, like "Meaning: to give someone less than they are due".
+function notesLine(label, text) {
+  const p = el("p", "pop-section pop-text");
+  p.appendChild(el("strong", "pop-h", label + ":"));
+  p.appendChild(document.createTextNode(" " + text));
+  return p;
+}
+
+// A bold label with a block under it (a bullet list or the example sentences).
+function notesSection(label, child) {
   const sec = el("section", "pop-section");
-  sec.appendChild(el("h3", "pop-h", title));
-  children.forEach((c) => sec.appendChild(c));
+  sec.appendChild(el("h3", "pop-h", label + ":"));
+  sec.appendChild(child);
   return sec;
 }
 
-function chipRow(label, list) {
-  const wrap = el("div", "pop-chips-wrap");
-  wrap.appendChild(el("p", "pop-sub", label));
-  if (list.length === 0) {
-    wrap.appendChild(el("p", "pop-empty", "Not available."));
-  } else {
-    const row = el("div", "pop-chips");
-    list.forEach((t) => row.appendChild(el("span", "pop-chip", t)));
-    wrap.appendChild(row);
-  }
-  return wrap;
+function bulletList(items) {
+  const list = el("ul", "pop-list");
+  items.forEach((t) => list.appendChild(el("li", "", t)));
+  return list;
 }
 
 function renderNotes() {
@@ -1888,7 +1892,12 @@ function renderNotes() {
   notesBody.textContent = "";
 
   const head = el("div", "pop-head");
-  head.appendChild(el("p", "pop-eyebrow", "Word notes"));
+  const titleRow = el("div", "pop-title-row");
+  const title = el("h2", "pop-word", w.word);
+  title.id = "notes-word";
+  titleRow.appendChild(title);
+  titleRow.appendChild(speakerButton("Hear " + w.word, () => speakWord(w.word, w.language), "pop-speaker"));
+  head.appendChild(titleRow);
   const close = el("button", "pop-close", "×");
   close.type = "button";
   close.setAttribute("aria-label", "Close");
@@ -1896,18 +1905,12 @@ function renderNotes() {
   head.appendChild(close);
   notesBody.appendChild(head);
 
-  const titleRow = el("div", "pop-title-row");
-  const title = el("h2", "pop-word", w.word);
-  title.id = "notes-word";
-  titleRow.appendChild(title);
-  titleRow.appendChild(speakerButton("Hear " + w.word, () => speakWord(w.word, w.language), "pop-speaker"));
-  notesBody.appendChild(titleRow);
+  const sound = [cached.pos, standardIpa(cached.phonetic)].filter(Boolean).join("  ");
+  if (sound) notesBody.appendChild(el("p", "pop-meta", sound));
 
-  const meta = ["English–Vietnamese", cached.pos, standardIpa(cached.phonetic), w.category, "Box " + (w.box || 1)].filter(Boolean).join(" · ");
-  notesBody.appendChild(el("p", "pop-meta", meta));
-
-  const meaning = el("div", "pop-meaning");
-  meaning.appendChild(el("span", "pop-pair", "EN → VI"));
+  const meaning = el("p", "pop-section pop-text pop-meaning");
+  meaning.appendChild(el("strong", "pop-h", "Vietnamese:"));
+  meaning.appendChild(document.createTextNode(" "));
   meaning.appendChild(el("span", "pop-meaning-text", w.meaning));
   notesBody.appendChild(meaning);
 
@@ -1919,25 +1922,30 @@ function renderNotes() {
     notesBody.appendChild(m);
   }
 
-  if (notes && notes.plain) notesBody.appendChild(notesSection("In plain English", el("p", "pop-text", notes.plain)));
-  if (notes && notes.use) notesBody.appendChild(notesSection("When to use it", el("p", "pop-text", notes.use)));
-  if (notes && (notes.synonyms.length || notes.antonyms.length)) {
-    notesBody.appendChild(notesSection("Synonyms & antonyms", chipRow("Synonyms", notes.synonyms), chipRow("Antonyms", notes.antonyms)));
-  }
+  if (notes && notes.plain) notesBody.appendChild(notesLine("Meaning", notes.plain));
+  if (notes && notes.synonyms.length) notesBody.appendChild(notesSection("Synonyms", bulletList(notes.synonyms)));
+  if (notes && notes.antonyms.length) notesBody.appendChild(notesSection("Antonyms", bulletList(notes.antonyms)));
+  if (notes && notes.use) notesBody.appendChild(notesLine("How to use", notes.use));
 
   const examples = [];
-  if (w.example) examples.push({ en: w.example, vi: "", mine: true });
+  if (w.example) examples.push({ en: w.example, vi: "" });
   if (notes) notes.examples.forEach((e) => examples.push(e));
   if (examples.length) {
     const list = el("div", "pop-examples");
     examples.forEach((e) => {
-      const card = el("div", "pop-example");
-      if (e.mine) card.appendChild(el("p", "pop-mine", "Your example"));
-      card.appendChild(el("p", "pop-example-en", e.en));
-      if (e.vi) card.appendChild(el("p", "pop-example-vi", e.vi));
-      list.appendChild(card);
+      const item = el("div", "pop-example");
+      const en = el("p", "pop-example-en");
+      en.appendChild(el("span", "", e.en));
+      item.appendChild(en);
+      if (e.vi) item.appendChild(el("p", "pop-example-vi", e.vi));
+      list.appendChild(item);
     });
-    notesBody.appendChild(notesSection("Examples in context", list));
+    notesBody.appendChild(notesSection("Examples", list));
+  }
+  if (notes) {
+    notesBody.appendChild(el("p", "pop-source", notes.source === "ai"
+      ? "These notes were written by AI. Check them if something looks odd."
+      : "These notes come from the free dictionary."));
   }
 
   const actions = el("div", "pop-actions");
@@ -1950,7 +1958,7 @@ function renderNotes() {
     ai.addEventListener("click", () => makeAiNotes(w.id));
     actions.appendChild(ai);
   } else {
-    actions.appendChild(el("p", "pop-hint", "Want \"when to use it\" and Vietnamese translations of the examples? Add your Google key in the AI helper card (Settings tab)."));
+    actions.appendChild(el("p", "pop-hint", "Want \"How to use\" and Vietnamese translations of the examples? Add your Google key in the AI helper card (Settings tab)."));
   }
   const edit = el("button", "btn btn-secondary", "Edit or delete this word");
   edit.type = "button";
@@ -1958,6 +1966,11 @@ function renderNotes() {
   edit.addEventListener("click", () => {
     const id = w.id;
     closeNotes();
+    if (panels.words.hidden) {
+      searchInput.value = "";   // nothing may hide the word you want to edit
+      listScope = [];
+      showTab("words");
+    }
     editingId = id;
     confirmingId = null;
     renderList();
@@ -2033,6 +2046,7 @@ function setFlipped(flipped) {
   faceBack.setAttribute("aria-hidden", flipped ? "false" : "true");
   faceFront.setAttribute("aria-hidden", flipped ? "true" : "false");
   flipCard.setAttribute("aria-label", flipped ? "Show the word again" : "Show the meaning");
+  document.getElementById("card-notes").hidden = !flipped;
 }
 
 function nextReviewText(words) {
@@ -2112,10 +2126,20 @@ function renderReview() {
   document.getElementById("front-word").textContent = w.word;
   document.getElementById("back-word").textContent = w.word;
   document.getElementById("back-meaning").textContent = w.meaning;
+  showCardExample(w);
   showPhonetic(w);
   setFlipped(session.flipped);
   void flipInner.offsetWidth;  // apply the change right away
   flipInner.classList.remove("no-anim");
+}
+
+// One example sentence on the back of the card: yours, or else the first one saved in the word's notes.
+function showCardExample(w) {
+  const saved = w.notes && w.notes.examples && w.notes.examples[0];
+  const text = (w.example || "").trim() || (saved && saved.en) || "";
+  const box = document.getElementById("back-example");
+  box.textContent = text;
+  box.hidden = !text;
 }
 
 // Spelling of the sound (like /rɪˈzɪliənt/) on the back of the card, when the dictionary has it.
@@ -2130,6 +2154,11 @@ function showPhonetic(w) {
   const next = session && loadWords().find((x) => x.id === session.ids[session.index + 1]);
   if (next) lookupAudio(next.word, next.language);
 }
+
+document.getElementById("card-notes").addEventListener("click", (event) => {
+  const w = session ? currentWord() : null;
+  if (w) openNotes(w.id, event.currentTarget);
+});
 
 document.getElementById("card-speaker").addEventListener("click", () => {
   const w = session ? currentWord() : null;
@@ -2283,7 +2312,7 @@ cardWrap.addEventListener("pointercancel", cancelDrag);
 
 // Keyboard on a Mac: arrow keys answer the card
 document.addEventListener("keydown", (event) => {
-  if (reviewSession.hidden || panels.review.hidden || !session) return;
+  if (reviewSession.hidden || panels.review.hidden || !session || notesId !== null) return;
   if (event.target.closest("input, textarea, select")) return;
   if (event.key === "ArrowRight") { event.preventDefault(); finishSwipe(true); }
   if (event.key === "ArrowLeft") { event.preventDefault(); finishSwipe(false); }

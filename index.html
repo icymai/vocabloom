@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <main class="app">
@@ -225,10 +225,12 @@
                 <span id="back-phonetic" class="sound-line"></span>
                 <span class="back-rule"></span>
                 <span id="back-meaning" class="back-meaning"></span>
+                <span id="back-example" class="back-example" lang="en" hidden></span>
               </span>
             </span>
           </button>
           <button type="button" id="card-speaker" class="speaker-btn card-tool card-speaker" aria-label="Hear the word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+          <button type="button" id="card-notes" class="card-tool card-notes" aria-haspopup="dialog" hidden>Word notes</button>
           <span id="stamp-known" class="stamp stamp-known" aria-hidden="true">I know it</span>
           <span id="stamp-unknown" class="stamp stamp-unknown" aria-hidden="true">Don't know</span>
         </div>
@@ -294,6 +296,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
