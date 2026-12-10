@@ -543,6 +543,8 @@ function updateWord(id, { word, meaning, example, category }) {
   const words = loadWords();
   const entry = words.find((w) => w.id === id);
   if (!entry) return;
+  // Notes were made for the old word and meaning, so they go when either changes (they come back when you open the word again)
+  if (entry.notes && (entry.word !== word || entry.meaning !== meaning)) delete entry.notes;
   entry.word = word;
   entry.meaning = meaning;
   entry.example = example;
