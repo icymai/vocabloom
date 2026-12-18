@@ -929,3 +929,44 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .theme-pic-sea { background-image: url("themes/sea.svg"); }
 .theme-pic-day { background-image: url("themes/starry-day.svg"); }
 .theme-pic-night { background-image: url("themes/starry-night.svg"); }
+
+/* ---------- Garden (Home) ---------- */
+:root { --sky-a: #8FCBC4; --sky-b: #F8E7C4; --hill-back: #BFE0D6; --hill: #7CBDA9; --soil: #A9D58A; --soil-dark: #6B4430; --speck: #C6E5A8; --cloud: rgba(255,248,230,0.92); --sun: #EE7B59; --sun-ring: rgba(255,236,200,0.55); --tuft: #3F9A57; --leaf-a: #62AE6C; --leaf-b: #2F8259; --leaf-gold: #C8C75A; --stem: #2C6C4F; --trunk: #7A5A3E; }
+:root[data-theme="day"] { --sky-a: #F2B45C; --sky-b: #FBE6BC; --hill-back: #F1DDA4; --hill: #B7CF7E; --soil: #C2D96F; --speck: #DCEB9A; --sun: #E9553F; --sun-ring: rgba(255,240,205,0.55); }
+:root[data-theme="night"] { --sky-a: #0E1B45; --sky-b: #3A3C7C; --hill-back: #2A3A66; --hill: #243658; --soil: #2F5C4C; --soil-dark: #3A2A22; --speck: #467A64; --cloud: rgba(255,255,255,0); --tuft: #3E7A60; --leaf-a: #5CB07C; --leaf-b: #3C8A62; --leaf-gold: #B8B864; --stem: #4A9068; }
+.garden { margin: 6px 0 22px; }
+.garden-scene { margin-top: 10px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line-soft); line-height: 0; box-shadow: var(--shadow); }
+.garden-svg { display: block; width: 100%; height: auto; }
+.g-sky-a { stop-color: var(--sky-a); } .g-sky-b { stop-color: var(--sky-b); }
+.g-hill-back { fill: var(--hill-back); } .g-hill { fill: var(--hill); } .g-soil { fill: var(--soil); }
+.g-tufts path { fill: var(--tuft); }
+.g-specks ellipse { fill: var(--speck); opacity: 0.75; }
+.g-cloud ellipse { fill: var(--cloud); }
+.g-sun-core { fill: var(--sun); } .g-sun-ring { fill: var(--sun-ring); }
+.g-moon { fill: #F4EFD8; display: none; } .g-stars { fill: #FFFFFF; display: none; }
+:root[data-theme="night"] .g-sun { display: none; } :root[data-theme="night"] .g-moon, :root[data-theme="night"] .g-stars { display: inline; }
+.g-shadow { fill: rgba(70, 36, 20, 0.3); }
+.g-pot-soil { fill: var(--soil-dark); }
+.g-pot-body, .g-pot-rim { stroke: rgba(58, 30, 18, 0.35); stroke-width: 1.1; }
+.g-pot-edge { fill: none; stroke: rgba(58, 30, 18, 0.35); stroke-width: 1.1; }
+.g-stem { fill: none; stroke: var(--stem); stroke-width: 2.4; stroke-linecap: round; }
+.g-trunk { fill: none; stroke: var(--trunk); stroke-width: 3.4; stroke-linecap: round; }
+.g-lf-a { fill: var(--leaf-a); } .g-lf-b { fill: var(--leaf-b); } .g-lf-gold { fill: var(--leaf-gold); }
+.g-vein { fill: none; stroke: rgba(14, 58, 40, 0.38); stroke-width: 0.8; stroke-linecap: round; }
+.g-sn { fill: #3F8E64; } .g-sn-edge { fill: none; stroke: #D8CC6A; stroke-width: 1.3; }
+.g-sn-band { fill: none; stroke: rgba(14, 58, 40, 0.4); stroke-width: 1; stroke-linecap: round; }
+.is-thirsty .g-plant { filter: saturate(0.5) brightness(1.1); }
+.g-cat-body { fill: #E3893C; } .g-cat-belly { fill: #F8E3BE; } .g-cat-ear { fill: #F0A39A; }
+.g-cat-stripe { fill: none; stroke: #B3591B; stroke-width: 1.8; stroke-linecap: round; }
+.g-cat-tail-band { fill: none; stroke: #B3591B; stroke-width: 1.8; stroke-linecap: round; transform-box: fill-box; }
+.g-cat-eye { fill: #3A2A22; } .g-cat-nose { fill: #E58C93; }
+.g-cat-collar { fill: none; stroke: #D9423B; stroke-width: 2.6; stroke-linecap: round; } .g-cat-bell { fill: #F2C14E; stroke: #B9892A; stroke-width: 0.5; }
+.g-cat-whisker { fill: none; stroke: rgba(58, 42, 34, 0.45); stroke-width: 0.8; stroke-linecap: round; }
+.g-cat-tail { fill: none; stroke: #E3893C; stroke-width: 6; stroke-linecap: round; transform-box: fill-box; transform-origin: 0% 100%; animation: cat-tail 4.5s ease-in-out infinite alternate; }
+@keyframes cat-tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .g-cat-tail { animation: none; } }
+.garden-meter { margin-top: 12px; }
+.garden-bar { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.garden-fill { display: block; height: 100%; width: 0; border-radius: 999px; background: #4FA3D1; transition: width 0.4s ease; }
+.garden-meter-text { margin: 6px 0 0; font-size: 15px; color: var(--text-soft); }
+.garden-note { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-soft); }

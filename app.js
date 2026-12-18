@@ -1394,6 +1394,7 @@ function renderHome() {
   document.getElementById("home-saved").textContent = String(words.length);
   document.getElementById("home-today").textContent = String(today.reviewed || 0);
   document.getElementById("home-streak").textContent = String(computeStreak(history).current);
+  renderGarden(history);
 
   const recent = words.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 4);
   const list = document.getElementById("home-recent");
@@ -3101,6 +3102,323 @@ document.querySelectorAll(".theme-btn").forEach((b) => b.addEventListener("click
 let savedTheme = "";
 try { savedTheme = localStorage.getItem(THEME_KEY) || ""; } catch (err) { /* ignore */ }
 applyTheme(savedTheme);
+
+// ---------- Garden ----------
+// Every card you review is one drop of water. Ten drops water the plants. Pots fill one after another, and a
+// plant only shows once it has been watered, so the later ones stay a surprise. Nothing is saved for the
+// garden: it is worked out from the review history, so it follows you to every device and every backup.
+// Days before GARDEN_START don't count (the garden begins empty).
+
+const GARDEN_START = "2026-12-18";
+const DROPS_PER_WATERING = 10;
+const GARDEN_POTS = 6;
+const WATERINGS_PER_PLANT = 20;
+const GROWTH_AT = [1, 4, 8, 13, 20];   // waterings that bring a plant to growth 1 to 5 (5 = in bloom)
+const THIRSTY_AFTER_DAYS = 3;
+
+function dayNumber(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+}
+
+function gardenState(history) {
+  let drops = 0, lastDay = "";
+  Object.keys(history).forEach((key) => {
+    if (key < GARDEN_START) return;
+    const n = (history[key] && history[key].reviewed) || 0;
+    drops += n;
+    if (n > 0 && key > lastDay) lastDay = key;
+  });
+  const today = dayKey(now());
+  const waterings = Math.min(Math.floor(drops / DROPS_PER_WATERING), GARDEN_POTS * WATERINGS_PER_PLANT);
+  const growth = [];
+  for (let i = 0; i < GARDEN_POTS; i++) {
+    const w = Math.max(0, Math.min(WATERINGS_PER_PLANT, waterings - i * WATERINGS_PER_PLANT));
+    growth.push(GROWTH_AT.filter((t) => w >= t).length);
+  }
+  return {
+    drops,
+    waterings,
+    growth,
+    toward: drops % DROPS_PER_WATERING,
+    todayDrops: today >= GARDEN_START ? ((history[today] && history[today].reviewed) || 0) : 0,
+    thirsty: !!lastDay && dayNumber(today) - dayNumber(lastDay) >= THIRSTY_AFTER_DAYS,
+    complete: growth.every((g) => g === GROWTH_AT.length),
+  };
+}
+
+// Pots in the order they grow: front row first, then the back row
+const GARDEN_SPOTS = [
+  { x: 105, y: 224, s: 1 }, { x: 215, y: 224, s: 1 }, { x: 325, y: 224, s: 1 },
+  { x: 70, y: 160, s: 0.84 }, { x: 180, y: 160, s: 0.84 }, { x: 290, y: 160, s: 0.84 },
+];
+const f = (n) => Math.round(n * 10) / 10;
+
+// ----- Pots: each has its own colour and pattern (painted-ceramic look) -----
+const POT_STYLES = [
+  { fill: "#7C4B7E", ink: "#F6E6C4", pattern: "waves" },
+  { fill: "#6F98AE", ink: "#F6EBD0", pattern: "stripes" },
+  { fill: "#E3A733", ink: "#FBF1D3", pattern: "grid" },
+  { fill: "#F1E1BF", ink: "#C9603E", pattern: "dots" },
+  { fill: "#8FAE7C", ink: "#F6EBD0", pattern: "zigzag" },
+  { fill: "#D98298", ink: "#FBEFD9", pattern: "blobs" },
+];
+
+function potPattern(kind, ink) {
+  let out = "";
+  if (kind === "waves") [-30, -20, -10].forEach((y) => { out += '<path d="M-26 ' + y + " q6.5 -5 13 0 t13 0 t13 0 t13 0\"/>"; });
+  if (kind === "stripes") [-18, -9, 0, 9, 18].forEach((x) => { out += '<path d="M' + x + " -40 L" + f(x * 0.78) + ' 2"/>'; });
+  if (kind === "grid") {
+    [-12, 0, 12].forEach((x) => { out += '<path d="M' + x + " -40 L" + f(x * 0.85) + ' 2"/>'; });
+    [-30, -18, -7].forEach((y) => { out += '<path d="M-26 ' + y + ' L26 ' + y + '"/>'; });
+  }
+  if (kind === "dots") [-30, -20, -10].forEach((y, r) => { [-16, -6, 4, 14].forEach((x) => { out += '<circle fill="' + ink + '" stroke="none" cx="' + (x + (r % 2) * 5) + '" cy="' + y + '" r="2.3"/>'; }); });
+  if (kind === "zigzag") [-30, -19, -8].forEach((y) => { out += '<path d="M-26 ' + y + " l6.5 -5 l6.5 5 l6.5 -5 l6.5 5 l6.5 -5 l6.5 5 l6.5 -5 l6.5 5\"/>"; });
+  if (kind === "blobs") [[-12, -29, 6, 4], [8, -22, 7, 4.5], [-6, -11, 6, 3.6], [15, -9, 4.5, 3]].forEach((e) => { out += '<ellipse fill="' + ink + '" stroke="none" cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/>'; });
+  return '<g fill="none" stroke="' + ink + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + out + "</g>";
+}
+
+// ----- Leaf and flower shapes -----
+function leafPath(len, wid) {
+  return "M0 0 Q" + f(wid) + " " + f(-len / 2) + " 0 " + f(-len) + " Q" + f(-wid) + " " + f(-len / 2) + " 0 0Z";
+}
+
+function pointedLeaf(len, wid, ang, x, y, cls) {
+  return '<g transform="translate(' + f(x) + " " + f(y) + ") rotate(" + f(ang) + ')"><path class="' + cls + '" d="' + leafPath(len, wid) + '"/>' +
+    '<path class="g-vein" d="M0 -1 L0 ' + f(-len * 0.92) + " M0 " + f(-len * 0.3) + " L" + f(-wid * 0.8) + " " + f(-len * 0.5) + " M0 " + f(-len * 0.3) + " L" + f(wid * 0.8) + " " + f(-len * 0.5) +
+    " M0 " + f(-len * 0.55) + " L" + f(-wid * 0.7) + " " + f(-len * 0.72) + " M0 " + f(-len * 0.55) + " L" + f(wid * 0.7) + " " + f(-len * 0.72) + '"/></g>';
+}
+
+// Heart-shaped leaf, tip pointing up from (x, y)
+function heartLeaf(len, ang, x, y, cls) {
+  const w = len * 0.62;
+  return '<g transform="translate(' + f(x) + " " + f(y) + ") rotate(" + f(ang) + ')"><path class="' + cls + '" d="M0 0 C' + f(-w) + " " + f(-len * 0.02) + " " + f(-w) + " " + f(-len * 0.8) + " 0 " + f(-len) +
+    " C" + f(w) + " " + f(-len * 0.8) + " " + f(w) + " " + f(-len * 0.02) + ' 0 0Z"/><path class="g-vein" d="M0 -1 L0 ' + f(-len * 0.82) + " M0 " + f(-len * 0.3) + " L" + f(-w * 0.6) + " " + f(-len * 0.5) + " M0 " + f(-len * 0.3) + " L" + f(w * 0.6) + " " + f(-len * 0.5) + '"/></g>';
+}
+
+// Monstera leaf: a round leaf with deep cuts around the edge, centred on (x, y)
+function lobedLeaf(r, ang, x, y, cls) {
+  let d = "";
+  const N = 20;
+  for (let k = 0; k < N; k++) {
+    const t = (2 * Math.PI * k) / N;
+    const rr = k % 2 === 0 ? 1 : 0.56;
+    d += (k ? "L" : "M") + f(Math.cos(t) * r * rr * 1.08) + " " + f(Math.sin(t) * r * rr * 0.92);
+  }
+  return '<g transform="translate(' + f(x) + " " + f(y) + ") rotate(" + f(ang) + ')"><path class="' + cls + '" stroke-linejoin="round" d="' + d + 'Z"/>' +
+    '<path class="g-vein" d="M0 ' + f(r * 0.9) + " L0 " + f(-r * 0.8) + " M0 " + f(r * 0.1) + " L" + f(-r * 0.7) + " " + f(-r * 0.3) + " M0 " + f(r * 0.1) + " L" + f(r * 0.7) + " " + f(-r * 0.3) + '"/></g>';
+}
+
+function flower(cx, cy, size, petal, eye) {
+  let petals = "";
+  for (let a = 0; a < 360; a += 72) petals += '<ellipse fill="' + petal + '" cx="0" cy="' + f(-size) + '" rx="' + f(size * 0.62) + '" ry="' + f(size) + '" transform="rotate(' + a + ')"/>';
+  return '<g transform="translate(' + f(cx) + " " + f(cy) + ')">' + petals + '<circle fill="' + eye + '" r="' + f(size * 0.52) + '"/></g>';
+}
+
+// Anthurium flower: a glossy red heart with a yellow tail
+function heartFlower(x, y, s, col) {
+  return '<g transform="translate(' + f(x) + " " + f(y) + ") scale(" + s + ')"><path fill="' + col + '" d="M0 0 C-10 -3 -11 -15 -3.5 -17 C-1.5 -17.5 0 -15.5 0 -14 C0 -15.5 1.5 -17.5 3.5 -17 C11 -15 10 -3 0 0Z"/>' +
+    '<path fill="none" stroke="#F2C14E" stroke-width="2.2" stroke-linecap="round" d="M0 -4 Q3 -10 1.5 -17"/></g>';
+}
+
+const STEM_COL = "g-stem";
+
+// ----- The six plants. Each takes growth 1..5 and "thirsty", drawn upwards from the rim of the pot -----
+function monstera(g, th) {
+  const spots = [[0, -24, -4, 1], [-15, -19, -24, 0.86], [15, -21, 22, 0.9], [-7, -38, -8, 0.95], [9, -40, 12, 0.8]];
+  let out = "";
+  for (let i = 0; i < g; i++) {
+    const [x, y0, a, s] = spots[i], y = y0 + (th ? 9 : 0), r = (7 + g * 1.9) * s;
+    out += '<path class="' + STEM_COL + '" d="M0 0 Q' + f(x * 0.15) + " " + f(y * 0.6) + " " + f(x) + " " + f(y + r * 0.8) + '"/>';
+    out += lobedLeaf(r, a + (th ? (x < 0 ? -26 : 26) : 0), x, y, i % 2 ? "g-lf-b" : "g-lf-a");
+  }
+  if (g === 5) {
+    out += '<g class="g-blossom"><path class="' + STEM_COL + '" d="M3 0 Q6 -32 2 -56"/><g transform="translate(2 -56)"><path fill="#FBF0D6" stroke="#E6CFA0" stroke-width="0.7" d="M0 0 C-7 -3 -6 -15 0 -20 C6 -15 7 -3 0 0Z"/><ellipse fill="#F2C14E" cx="0" cy="-7" rx="1.7" ry="5.5"/></g></g>';
+  }
+  return out;
+}
+
+function snake(g, th) {
+  const blades = [[0, 48, 0], [-8, 38, -13], [8, 42, 12], [-15, 28, -26], [16, 32, 24]];
+  const grow = 0.5 + g * 0.1;
+  let out = "";
+  for (let i = g - 1; i >= 0; i--) {
+    const [x, h, a] = blades[i], len = h * grow * (th ? 0.88 : 1), ang = a * (th ? 1.7 : 1);
+    out += '<g transform="translate(' + x + ' 0) rotate(' + f(ang) + ')"><path class="g-sn" d="' + leafPath(len, 5.8) + '"/><path class="g-sn-edge" d="' + leafPath(len, 5.8) + '"/>';
+    for (let k = 1; k <= 4; k++) out += '<path class="g-sn-band" d="M-3.4 ' + f(-len * k * 0.18) + " Q0 " + f(-len * k * 0.18 + 3) + " 3.4 " + f(-len * k * 0.18) + '"/>';
+    out += "</g>";
+  }
+  if (g === 5) {
+    out += '<g class="g-blossom"><path class="' + STEM_COL + '" d="M3 0 Q6 -30 4 -56"/>';
+    for (let k = 0; k < 6; k++) out += '<circle fill="#F7E3D0" stroke="#D98298" stroke-width="0.8" cx="' + f(4 + (k % 2 ? 2.6 : -2.6) + k * 0.1) + '" cy="' + (-34 - k * 4) + '" r="2.4"/>';
+    out += "</g>";
+  }
+  return out;
+}
+
+function anthurium(g, th) {
+  const L = [[0, 30, 0], [-12, 26, -22], [12, 28, 22], [-4, 36, -10]];
+  const n = [1, 2, 3, 3, 4][g - 1];
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    const [x, h, a] = L[i], len = (8 + g * 3) * (1 - i * 0.04), up = h * (0.45 + g * 0.11) * (th ? 0.82 : 1), ex = x * 1.1 + (th ? (x < 0 ? -7 : 7) : 0);
+    out += '<path class="' + STEM_COL + '" d="M0 0 Q' + f(ex * 0.4) + " " + f(-up * 0.6) + " " + f(ex) + " " + f(-up) + '"/>';
+    out += heartLeaf(len, a * 1.4 + (th ? (x < 0 ? -42 : 42) : 0), ex, -up, i % 2 ? "g-lf-b" : "g-lf-a");
+  }
+  if (g === 5) {
+    out += '<g class="g-blossom"><path class="' + STEM_COL + '" d="M-2 0 Q-10 -26 -9 -52 M4 0 Q12 -22 12 -46"/>' + heartFlower(-9, -52, 1.15, "#D9423B") + heartFlower(12, -46, 1, "#E55A4A") + "</g>";
+  }
+  return out;
+}
+
+function pothos(g, th) {
+  let out = "";
+  const up = [[-6, -20, -22], [7, -25, 20], [0, -32, 0], [-13, -28, -38], [13, -33, 34]];
+  const count = Math.min(5, g + (g > 1 ? 0 : 0));
+  for (let i = 0; i < count; i++) {
+    const [x, y, a] = up[i], len = 7 + g * 1.7;
+    out += '<path class="' + STEM_COL + '" d="M0 0 Q' + f(x * 0.3) + " " + f(y * 0.6) + " " + x + " " + f(y + (th ? 6 : 0)) + '"/>';
+    out += heartLeaf(len, a + (th ? (x < 0 ? -30 : 30) : 0), x, y + (th ? 6 : 0), i % 2 ? "g-lf-gold" : "g-lf-a");
+  }
+  // vines that hang down over the pot
+  [[-22, -1], [21, 1]].forEach(([sx, dir], v) => {
+    const drop = 6 + g * 8.5;
+    out += '<path class="' + STEM_COL + '" d="M' + (sx * 0.6) + " 0 Q" + sx + " " + f(drop * 0.4) + " " + f(sx + dir * 2) + " " + f(drop) + '"/>';
+    for (let k = 1; k <= Math.min(4, g); k++) {
+      const t = k / (Math.min(4, g) + 0.4), yy = drop * t, xx = sx * 0.6 + (sx + dir * 2 - sx * 0.6) * t + (k % 2 ? 4 : -4);
+      out += heartLeaf(6 + g * 0.8, 180 + (k % 2 ? 40 : -40), xx, yy, (k + v) % 2 ? "g-lf-gold" : "g-lf-b");
+    }
+  });
+  if (g === 5) {
+    out += '<g class="g-blossom">' + flower(-8, -40, 3.4, "#FBF0D6", "#F2C14E") + flower(10, -46, 3.8, "#FBF0D6", "#F2C14E") + flower(2, -54, 3.2, "#FBF0D6", "#F2C14E") + "</g>";
+  }
+  return out;
+}
+
+function fiddle(g, th) {
+  const h = [14, 26, 38, 50, 60][g - 1], n = [2, 3, 5, 6, 8][g - 1];
+  let out = '<path class="g-trunk" d="M0 0 Q' + (th ? 5 : 1) + " " + f(-h * 0.5) + " " + (th ? 6 : 2) + " " + f(-h) + '"/>';
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1, t = (i + 1) / n, y = -h * (0.32 + 0.68 * t), len = 12 + g * 2 + (1 - t) * 4, w = len * 0.5;
+    const ang = side * (th ? 76 : 52 - t * 22);
+    out += '<g transform="translate(' + f(t * 2) + " " + f(y) + ") rotate(" + f(ang) + ')"><path class="' + (i % 2 ? "g-lf-b" : "g-lf-a") + '" d="M0 0 C' + f(-w * 0.7) + " " + f(-len * 0.1) + " " + f(-w * 1.15) + " " + f(-len * 0.72) + " 0 " + f(-len) + " C" + f(w * 1.15) + " " + f(-len * 0.72) + " " + f(w * 0.7) + " " + f(-len * 0.1) + ' 0 0Z"/>' +
+      '<path class="g-vein" d="M0 -1 L0 ' + f(-len * 0.9) + " M0 " + f(-len * 0.35) + " L" + f(-w * 0.6) + " " + f(-len * 0.55) + " M0 " + f(-len * 0.35) + " L" + f(w * 0.6) + " " + f(-len * 0.55) + '"/></g>';
+  }
+  if (g === 5) {
+    out += '<g class="g-blossom">';
+    [[-9, -h - 2], [8, -h + 3], [1, -h - 10]].forEach(([x, y]) => { out += '<path class="' + STEM_COL + '" d="M2 ' + (-h + 2) + " L" + (x + 2) + " " + (y + 3) + '"/><circle fill="#E8809A" stroke="#C9567A" stroke-width="0.8" cx="' + (x + 2) + '" cy="' + y + '" r="3.4"/><circle fill="#F2C14E" cx="' + (x + 2) + '" cy="' + y + '" r="1.1"/>'; });
+    out += "</g>";
+  }
+  return out;
+}
+
+function blossomBush(g, th) {
+  const h = [10, 20, 30, 38, 46][g - 1], n = [1, 2, 3, 3, 3][g - 1];
+  const dirs = [0, -32, 32];
+  let out = "", tips = [];
+  for (let i = 0; i < n; i++) {
+    const a = dirs[i] * (th ? 1.8 : 1), sh = h * (i === 0 ? 1 : 0.82) * (th ? 0.85 : 1), ex = Math.sin(rad(a)) * sh, ey = -Math.cos(rad(a)) * sh;
+    out += '<path class="' + STEM_COL + '" d="M0 0 Q' + f(ex * 0.3) + " " + f(ey * 0.6) + " " + f(ex) + " " + f(ey) + '"/>';
+    const leaves = Math.round(g * 2.4);
+    for (let k = 1; k <= leaves; k++) {
+      const t = k / (leaves + 0.5), px = ex * t * (0.85 + 0.15 * t), py = ey * t, side = k % 2 ? 1 : -1;
+      out += '<ellipse class="' + (k % 2 ? "g-lf-a" : "g-lf-b") + '" cx="' + f(px + side * 6) + '" cy="' + f(py) + '" rx="6" ry="3.8" transform="rotate(' + (side * 30 + (th ? side * 25 : 0)) + " " + f(px + side * 6) + " " + f(py) + ')"/>';
+    }
+    out += '<ellipse class="g-lf-a" cx="' + f(ex) + '" cy="' + f(ey - 2) + '" rx="3.6" ry="5"/>';
+    tips.push([ex, ey]);
+  }
+  if (g === 5) {
+    out += '<g class="g-blossom">';
+    const dr = th ? 6 : 0;
+    tips.forEach(([x, y], i) => { out += flower(x + (i - 1) * 2, y - 6 + dr, 5, "#F27BA0", "#FFD96B"); });
+    out += flower(-12, -16 + dr, 4.4, "#F7A8C0", "#FFD96B") + flower(13, -20 + dr, 4.6, "#F7A8C0", "#FFD96B") + flower(0, -22 + dr, 4, "#E8527F", "#FFD96B");
+    out += "</g>";
+  }
+  return out;
+}
+
+const rad = (d) => (d * Math.PI) / 180;
+const PLANTS = [monstera, snake, anthurium, pothos, fiddle, blossomBush];
+
+const POT_BODY = "M-22 -38 L22 -38 L17 0 Q0 3 -17 0Z";
+
+function potSvg(spot, i, growth, thirsty) {
+  const st = POT_STYLES[i % POT_STYLES.length];
+  const plant = growth > 0 ? '<g class="g-plant" data-kind="' + i + '" transform="translate(0 -41) scale(1.15)">' + PLANTS[i % PLANTS.length](growth, thirsty) + "</g>" : "";
+  return '<g class="g-pot" data-growth="' + growth + '" transform="translate(' + spot.x + " " + spot.y + ") scale(" + spot.s + ')">' +
+    '<ellipse class="g-shadow" cx="0" cy="3" rx="27" ry="4.8"/>' +
+    '<clipPath id="g-pc' + i + '"><path d="' + POT_BODY + '"/></clipPath>' +
+    '<path class="g-pot-body" d="' + POT_BODY + '" fill="' + st.fill + '"/>' +
+    '<g clip-path="url(#g-pc' + i + ')">' + potPattern(st.pattern, st.ink) + "</g>" +
+    '<path class="g-pot-edge" d="' + POT_BODY + '"/>' +
+    '<rect class="g-pot-rim" x="-25" y="-44" width="50" height="9" rx="3.5" fill="' + st.fill + '"/>' +
+    '<rect fill="rgba(255,255,255,0.22)" x="-23" y="-43" width="46" height="2.6" rx="1.3"/>' +
+    '<ellipse class="g-pot-soil" cx="0" cy="-41" rx="21" ry="3.4"/>' + plant + "</g>";
+}
+
+const CAT_SVG =
+  '<g class="g-cat" transform="translate(34 224)">' +
+  '<path class="g-cat-tail" d="M12 -5 Q32 -4 27 -28" />' +
+  '<path class="g-cat-body" d="M-14 0 Q-17 -24 -1 -29 Q15 -24 13 0Z"/>' +
+  '<ellipse class="g-cat-belly" cx="-1" cy="-9" rx="6" ry="9"/>' +
+  '<path class="g-cat-stripe" d="M-13 -16 L-8 -15 M-13 -9 L-8 -9 M11 -16 L7 -15 M12 -9 L8 -9"/>' +
+  '<circle class="g-cat-body" cx="-1" cy="-35" r="11"/>' +
+  '<path class="g-cat-body" d="M-11 -41 L-9 -54 L-2 -44Z M9 -41 L7 -54 L0 -44Z"/>' +
+  '<path class="g-cat-ear" d="M-9.5 -44 L-8.6 -50 L-5 -45Z M7.5 -44 L6.6 -50 L3 -45Z"/>' +
+  '<path class="g-cat-stripe" d="M-1 -45.5 L-1 -41 M-5 -45 L-4 -41.5 M3 -45 L2 -41.5"/>' +
+  '<circle class="g-cat-eye" cx="-5" cy="-36" r="1.7"/><circle class="g-cat-eye" cx="3" cy="-36" r="1.7"/>' +
+  '<path class="g-cat-nose" d="M-2.8 -32 L1 -32 L-0.9 -30Z"/>' +
+  '<path class="g-cat-whisker" d="M-8 -31 L-16 -32 M-8 -29.5 L-15 -28 M6 -31 L14 -32 M6 -29.5 L13 -28"/>' +
+  '<path class="g-cat-collar" d="M-8.5 -26.5 Q-1 -22.5 6.5 -26.5"/><circle class="g-cat-bell" cx="-1" cy="-23.4" r="1.7"/>' +
+  "</g>";
+
+function grassTufts() {
+  let out = "";
+  [[22, 150], [86, 146], [150, 150], [232, 146], [300, 150], [344, 146]].forEach(([x, y]) => {
+    out += '<path d="M' + x + " " + y + " l-3 -9 l3.5 6 l1.5 -10 l2 10 l3.5 -6 l-3 9Z\"/>";
+  });
+  return '<g class="g-tufts">' + out + "</g>";
+}
+
+const GARDEN_BACKDROP =
+  '<defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g-sky-a"/><stop offset="1" class="g-sky-b"/></linearGradient>' +
+  '</defs>' +
+  '<rect width="360" height="250" fill="url(#g-sky)"/>' +
+  '<g class="g-stars"><circle cx="40" cy="30" r="1.4"/><circle cx="96" cy="64" r="1"/><circle cx="150" cy="22" r="1.2"/><circle cx="214" cy="58" r="1.1"/><circle cx="262" cy="30" r="1.4"/><circle cx="318" cy="76" r="1"/><circle cx="20" cy="92" r="1"/></g>' +
+  '<g class="g-sun"><circle class="g-sun-ring" cx="300" cy="48" r="27"/><circle class="g-sun-core" cx="300" cy="48" r="18"/></g><circle class="g-moon" cx="300" cy="48" r="14"/>' +
+  '<g class="g-cloud"><ellipse cx="62" cy="48" rx="28" ry="9"/><ellipse cx="84" cy="41" rx="18" ry="10"/><ellipse cx="190" cy="82" rx="24" ry="7.5"/><ellipse cx="206" cy="76" rx="14" ry="7.5"/></g>' +
+  '<path class="g-hill-back" d="M0 128 Q50 82 120 110 T240 100 T360 112 L360 250 L0 250Z"/>' +
+  '<path class="g-hill" d="M0 140 Q60 108 140 130 T270 122 T360 134 L360 250 L0 250Z"/>' +
+  grassTufts() +
+  '<path class="g-soil" d="M0 148 Q90 136 180 146 T360 140 L360 250 L0 250Z"/>' +
+  '<g class="g-specks"><ellipse cx="30" cy="172" rx="5" ry="1.6"/><ellipse cx="150" cy="190" rx="6" ry="1.8"/><ellipse cx="250" cy="178" rx="5" ry="1.6"/><ellipse cx="338" cy="198" rx="6" ry="1.8"/><ellipse cx="60" cy="238" rx="6" ry="1.8"/><ellipse cx="170" cy="242" rx="5" ry="1.6"/><ellipse cx="270" cy="240" rx="6" ry="1.8"/><ellipse cx="120" cy="158" rx="4" ry="1.4"/><ellipse cx="236" cy="154" rx="4" ry="1.4"/></g>';
+
+
+function renderGarden(history) {
+  const state = gardenState(history);
+  const spots = GARDEN_SPOTS.map((spot, i) => ({ spot, i })).sort((a, b) => a.spot.y - b.spot.y);   // back row first, so the front row overlaps it
+  let pots = "";
+  spots.forEach(({ spot, i }) => { pots += potSvg(spot, i, state.growth[i], state.thirsty); });
+  const growing = state.growth.filter((g) => g > 0).length;
+  const scene = document.getElementById("garden-scene");
+  scene.innerHTML = '<svg class="garden-svg' + (state.thirsty ? " is-thirsty" : "") + '" viewBox="0 0 360 250" role="img" aria-label="' +
+    (growing === 0 ? "Your garden: six empty pots and a cat" : "Your garden: " + growing + (growing === 1 ? " plant is" : " plants are") + " growing, and a cat") + '">' +
+    GARDEN_BACKDROP + pots + CAT_SVG + "</svg>";
+
+  const bar = document.getElementById("garden-bar");
+  bar.setAttribute("aria-valuemax", String(DROPS_PER_WATERING));
+  bar.setAttribute("aria-valuenow", String(state.toward));
+  document.getElementById("garden-fill").style.width = (state.toward / DROPS_PER_WATERING * 100) + "%";
+  document.getElementById("garden-meter-text").textContent =
+    state.toward + " of " + DROPS_PER_WATERING + " drops until the next watering";
+
+  let note;
+  if (state.complete) note = "Every pot is in bloom. What a garden!";
+  else if (state.thirsty) note = "Your plants look thirsty. Review a few cards and they will perk up.";
+  else if (state.drops === 0) note = "Your garden is waiting. Every card you review is one drop of water, and 10 drops water the plants.";
+  else note = "Today: " + state.todayDrops + (state.todayDrops === 1 ? " drop" : " drops") + ". Watered " + state.waterings + (state.waterings === 1 ? " time" : " times") + " so far.";
+  document.getElementById("garden-note").textContent = note;
+}
 
 // ---------- Start ----------
 

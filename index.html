@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <main class="app">
@@ -33,6 +33,16 @@
           </div>
         </div>
       </div>
+
+      <section id="garden" class="garden" aria-labelledby="garden-title">
+        <h2 id="garden-title" class="home-h2">Your garden</h2>
+        <div id="garden-scene" class="garden-scene"></div>
+        <div class="garden-meter">
+          <div id="garden-bar" class="garden-bar" role="progressbar" aria-labelledby="garden-meter-text" aria-valuemin="0"><span id="garden-fill" class="garden-fill"></span></div>
+          <p id="garden-meter-text" class="garden-meter-text"></p>
+        </div>
+        <p id="garden-note" class="garden-note"></p>
+      </section>
 
       <div class="home-stats">
         <div class="home-stat"><span id="home-saved" class="home-stat-number"></span><span class="home-stat-label">words saved</span></div>
@@ -296,6 +306,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
