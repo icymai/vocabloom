@@ -1067,24 +1067,27 @@ function geminiRequest(prompt, parse, unusableMessage) {
   if (navigator.onLine === false) return Promise.resolve({ error: "No internet. Try again when you are online." });
 
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + ai.model + ":generateContent";
-  const body = JSON.stringify({
+  // Newer Gemini models "think" before they answer, which can take very long. Ask for the shortest thinking.
+  // If a model doesn't accept that setting, the request is sent again without it.
+  const makeBody = (lowThinking) => JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2000 },
+    generationConfig: Object.assign({ responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2000 },
+      lowThinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
   });
 
   // One try. Google's busy answers (500/502/503/504) are tried again, because they usually pass in a moment.
-  function attempt(triesLeft) {
+  function attempt(triesLeft, lowThinking) {
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     const timer = setTimeout(() => { if (controller) controller.abort(); }, GEMINI_TIMEOUT_MS);
     return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": ai.key },
-      body,
+      body: makeBody(lowThinking),
       signal: controller ? controller.signal : undefined,
     })
       .then((res) => {
         clearTimeout(timer);
-        if (res.status === 429) return { error: "Google's free limit is used up for now. Try again later." };
+        if (res.status === 429) return { error: "Google's AI limit is reached. Wait a few minutes, then try again." };
         if (res.status === 404) {
           return listGeminiModels(ai.key).then((names) => ({
             error: "Google doesn't know the model \"" + ai.model + "\"." +
@@ -1095,11 +1098,12 @@ function geminiRequest(prompt, parse, unusableMessage) {
         if (res.status === 400) {
           return res.json().then((d) => {
             const msg = String(d && d.error && d.error.message || "");
+            if (lowThinking && /think/i.test(msg)) return attempt(triesLeft, false);
             return { error: /api key/i.test(msg) ? "Google didn't accept the key. Check it in the AI helper card." : "Google couldn't answer that. Type the meaning yourself." };
           }, () => ({ error: "Google couldn't answer that. Type the meaning yourself." }));
         }
         if (res.status >= 500 && triesLeft > 0) {
-          return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => attempt(triesLeft - 1));
+          return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => attempt(triesLeft - 1, lowThinking));
         }
         if (!res.ok) {
           return { error: "Google is busy right now (error " + res.status + "). Wait a moment and try again." };
@@ -1113,11 +1117,11 @@ function geminiRequest(prompt, parse, unusableMessage) {
       })
       .catch((err) => {
         clearTimeout(timer);
-        if (err && err.name === "AbortError") return { error: "The AI took too long. Try again in a moment." };
+        if (err && err.name === "AbortError") return { error: "Google's AI didn't answer in time. Try again in a moment." };
         return { error: "No internet, or the browser blocked the request." };
       });
   }
-  return attempt(2);
+  return attempt(2, true);
 }
 
 // ----- Meanings appear by themselves after you type the word -----
