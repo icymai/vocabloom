@@ -2070,9 +2070,20 @@ function shuffle(list) {
 // word counts for scheduling. Words you didn't know go to the back of the
 // round, so you see them again before finishing.
 // A practice round (practice = true) uses every word and never changes the schedule.
+// Each card is shown one of two ways, picked at random: the word first (you remember the meaning), or the
+// meaning first (you remember the word). rev[i] is true when card i shows the meaning first.
+function pickReverse() {
+  const chance = typeof window.__vocabloomReverse === "number" ? window.__vocabloomReverse : 0.5;
+  return Math.random() < chance;
+}
+
 function startSession(dueWords, practice) {
   const ids = shuffle(dueWords.map((w) => w.id));
-  session = { ids, index: 0, known: 0, unknown: 0, flipped: false, seen: {}, practice: !!practice };
+  session = { ids, rev: ids.map(pickReverse), index: 0, known: 0, unknown: 0, flipped: false, seen: {}, practice: !!practice };
+}
+
+function meaningFirst() {
+  return !!(session && session.rev && session.rev[session.index]);
 }
 
 // The word on the current card, looked up fresh so edits show up.
@@ -2093,8 +2104,10 @@ function setFlipped(flipped) {
   reviewActions.classList.toggle("is-waiting", !flipped);
   faceBack.setAttribute("aria-hidden", flipped ? "false" : "true");
   faceFront.setAttribute("aria-hidden", flipped ? "true" : "false");
-  flipCard.setAttribute("aria-label", flipped ? "Show the word again" : "Show the meaning");
+  const first = meaningFirst();
+  flipCard.setAttribute("aria-label", flipped ? (first ? "Show the meaning again" : "Show the word again") : (first ? "Show the word" : "Show the meaning"));
   document.getElementById("card-notes").hidden = !flipped;
+  document.getElementById("card-speaker").hidden = first && !flipped;   // hearing it would give the word away
 }
 
 function nextReviewText(words) {
@@ -2171,7 +2184,11 @@ function renderReview() {
 
   // Change the card text with no flip animation, so the next meaning never flashes
   flipInner.classList.add("no-anim");
-  document.getElementById("front-word").textContent = w.word;
+  const first = meaningFirst();
+  const frontWord = document.getElementById("front-word");
+  frontWord.textContent = first ? w.meaning : w.word;
+  frontWord.classList.toggle("is-meaning", first);
+  document.getElementById("front-hint").hidden = !first;
   document.getElementById("back-word").textContent = w.word;
   document.getElementById("back-meaning").textContent = w.meaning;
   showCardExample(w);
@@ -2193,8 +2210,9 @@ function showCardExample(w) {
 // Spelling of the sound (like /rɪˈzɪliənt/) on the back of the card, when the dictionary has it.
 // Also gets the recordings ready for this card and the next one.
 function showPhonetic(w) {
-  const boxes = [document.getElementById("front-phonetic"), document.getElementById("back-phonetic")];
-  const show = (entry) => boxes.forEach((b) => fillSound(b, entry));
+  const boxes = () => (meaningFirst() ? [] : [document.getElementById("front-phonetic")]).concat(document.getElementById("back-phonetic"));
+  document.getElementById("front-phonetic").textContent = "";
+  const show = (entry) => boxes().forEach((b) => fillSound(b, entry));
   show(loadAudioCache()[audioKeyFor(w.word)]);
   lookupAudio(w.word, w.language).then((found) => {
     if (found && session && currentWord() && currentWord().id === w.id) show(found);
@@ -2231,7 +2249,7 @@ function answer(knewIt) {
     if (knewIt) session.known++;
     else session.unknown++;
   }
-  if (!knewIt) session.ids.push(id);  // see it again before the round ends
+  if (!knewIt) { session.ids.push(id); session.rev.push(pickReverse()); }  // see it again before the round ends
 
   session.index++;
   session.flipped = false;
